@@ -221,7 +221,7 @@ export class ControlPanel {
     // Stack light on top of the enclosure
     this._m("stack", new THREE.CylinderGeometry(2.4, 2.4, 6, 16).translate(42, 185, 20), M.module());
     const lamp = (key, color, y) => {
-      const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.05, transparent: true, opacity: 0.85, roughness: 0.2 });
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.22), emissive: color, emissiveIntensity: 0.05, transparent: true, opacity: 0.9, roughness: 0.2 });
       this._m("stack", new THREE.CylinderGeometry(4, 4, 6.5, 24).translate(42, y, 20), mat);
       this.leds[key] = mat;
     };
