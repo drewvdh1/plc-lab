@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PLC &amp; Network Lab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="A hands on lab for learning PLCs, ladder logic, IP networking and industrial protocols." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='6' width='24' height='20' rx='3' fill='none' stroke='%233d91ff' stroke-width='2'/%3E%3Ccircle cx='10' cy='12' r='2' fill='%2339d98a'/%3E%3Ccircle cx='10' cy='18' r='2' fill='%23ffb02e'/%3E%3Cpath d='M15 12h9M15 18h9' stroke='%233d91ff' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+
+<aside id="sidebar">
+  <a class="brand" href="#/home">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="6" width="24" height="20" rx="3" fill="none" stroke="#3d91ff" stroke-width="1.8"/><circle cx="10" cy="12" r="2" fill="#39d98a"/><circle cx="10" cy="18" r="2" fill="#ffb02e"/><path d="M15 12h9M15 18h9" stroke="#3d91ff" stroke-width="1.8"/></svg>
+    <div>
+      <h1>PLC &amp; Network Lab</h1>
+      <p>Drew van der Have</p>
+    </div>
+  </a>
+  <nav id="nav"></nav>
+  <div class="progress">
+    <div class="label">Your progress</div>
+    <div class="bar"><i id="prog-bar"></i></div>
+    <div class="txt" id="prog-txt"></div>
+  </div>
+  <footer class="side-foot">Progress is saved in this browser. Every fact links to its <a href="#/sources">source</a>.</footer>
+</aside>
+
+<main id="main">
+
+  <!-- ================= HOME ================= -->
+  <section id="view-home" class="view">
+    <div class="lab-hero">
+      <div id="panel-canvas"></div>
+      <div class="hero-title">
+        <div class="eyebrow">Stage 1 · Start here</div>
+        <h2>Inside a control panel</h2>
+        <p>Click any part to see what it does. This panel is running a real start/stop program: press START, watch the input and output lights, then press STOP.</p>
+      </div>
+      <div class="hero-actions"><button class="btn sm" id="panel-home">Reset view</button></div>
+      <div class="io-demo"><span>Operate:</span><button class="pb start" id="pb-start">START</button><button class="pb stop" id="pb-stop">STOP</button></div>
+      <div id="part-card" class="panel-card" hidden>
+        <div class="desc-top">
+          <span class="tag" id="pc-group"></span>
+          <div class="desc-nav"><button id="pc-prev" aria-label="Previous part">‹</button><button id="pc-next" aria-label="Next part">›</button></div>
+        </div>
+        <h3 id="pc-title"></h3>
+        <div class="desc-sec"><div class="k">What it does</div><p id="pc-what"></p></div>
+        <div class="desc-sec"><div class="k">Why it's there</div><p id="pc-why"></p></div>
+        <div class="bas" id="pc-bas"></div>
+        <div class="desc-fact" id="pc-fact"></div>
+        <button class="btn back" id="pc-close">Close</button>
+      </div>
+      <div id="hover-label" hidden></div>
+    </div>
+
+    <div class="page">
+      <div class="chips" id="part-chips"></div>
+
+      <section class="block">
+        <h3>What is a PLC?</h3>
+        <div class="two">
+          <div>
+            <p>A programmable logic controller is a hardened computer built to control machines. NIST defines it as a solid state control system with user programmable memory for things like I/O control, logic, timing, counting, PID control and communication.<sup data-cite="nist_plc"></sup></p>
+            <p>The key idea: a PLC doesn't react to each signal the instant it changes. It works in a loop called the <b>scan</b>. Every scan it copies all the inputs into memory, runs your whole program on that snapshot, then writes all the outputs at once.<sup data-cite="ad_scan"></sup> A scan usually takes milliseconds, so to you it looks instant.</p>
+            <div class="callout learn"><b>Try it above.</b> Press START. The DI0 light flashes while you hold it, the program "seals in" the motor so it keeps running after you let go, and DO0 pulls in the contactor. Now look at DI1: it's lit even though nobody is pressing Stop. That's because Stop is wired normally closed, so a broken wire stops the machine instead of making Stop useless.<sup data-cite="digikey_estop"></sup></div>
+          </div>
+          <div>
+            <div class="steps-title">The three steps of every scan<sup data-cite="ad_scan"></sup></div>
+            <ol class="steps">
+              <li><a href="#/home" data-focus="di"><span>1</span><div><b>Read inputs</b><p>Copy every input (buttons, sensors, analog values) into memory.</p></div></a></li>
+              <li><a href="#/home" data-focus="cpu"><span>2</span><div><b>Run the program</b><p>Solve the logic top to bottom using that snapshot.</p></div></a></li>
+              <li><a href="#/home" data-focus="do"><span>3</span><div><b>Write outputs</b><p>Update every output card at once, then start the next scan.</p></div></a></li>
+            </ol>
+            <p class="small muted">Stage 2 animates this cycle step by step.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="block">
+        <h3>How a signal travels through the panel</h3>
+        <p class="muted">Click each step to find it on the panel.</p>
+        <div class="flow">
+          <button data-focus="pushbuttons"><b>Field device</b><span>A button or sensor changes state out on the machine.</span></button>
+          <button data-focus="terminals"><b>Terminals</b><span>The wire lands on a terminal block in the panel.</span></button>
+          <button data-focus="di"><b>Input card</b><span>Turns 24 VDC into a 1 or 0 in PLC memory.<sup data-cite="controlcom_io"></sup></span></button>
+          <button data-focus="cpu"><b>CPU</b><span>Your program decides what should happen.</span></button>
+          <button data-focus="contactor"><b>Output → contactor</b><span>The output energizes a coil that switches the motor.<sup data-cite="controlcom_io"></sup></span></button>
+        </div>
+      </section>
+
+      <section class="block">
+        <h3>What is an industrial network?</h3>
+        <div class="two">
+          <div>
+            <p>The PLC rarely works alone. It talks to the HMI, to drives, to other PLCs, to remote I/O and to servers upstairs. Those links run over serial lines or Ethernet using industrial protocols such as Modbus, which the control.com textbook calls perhaps the most universal industrial digital protocol.<sup data-cite="controlcom_io"></sup></p>
+            <p>All of this is <b>operational technology (OT)</b>: systems that interact with the physical world. NIST explicitly includes industrial control systems <i>and building automation systems</i> under OT,<sup data-cite="nist_80082_ipd"></sup> which is exactly the world you're heading into.</p>
+          </div>
+          <div>
+            <p>The switch in this panel is a <b>managed</b> switch. Unlike a cheap unmanaged switch, it can split traffic into VLANs, filter multicast with IGMP snooping and mirror ports for troubleshooting.<sup data-cite="balluff_switch"></sup> That matters because on a control network, a traffic overload can make equipment misbehave.<sup data-cite="controleng_switch"></sup></p>
+            <div class="callout learn"><b>Why you'll care.</b> On the job, "the controller is offline" is very often a networking problem: wrong IP, wrong subnet, wrong VLAN. Stages 4 and 6 are built to fix exactly that weak spot.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block">
+        <h3>Your learning path</h3>
+        <ul class="roadmap" id="roadmap"></ul>
+      </section>
+
+      <section class="block checkpoint" id="cp-home"></section>
+    </div>
+  </section>
+
+  <!-- ================= COMING SOON (later stages) ================= -->
+  <section id="view-soon" class="view" hidden>
+    <div class="page"><div class="block soon" id="soon-body"></div></div>
+  </section>
+
+  <!-- ================= SOURCES ================= -->
+  <section id="view-sources" class="view" hidden>
+    <div class="page">
+      <header class="page-head">
+        <div class="eyebrow">Sources</div>
+        <h2>Sources</h2>
+        <p class="lead">Every fact on this site links here. Checked December 2026. Standards bodies and government sources (NIST, IEC) are used where possible; vendor and industry sources are labeled by name.</p>
+      </header>
+      <ol id="source-list" class="sources"></ol>
+      <p class="small muted">The 3D control panel is a simplified teaching model, not a real panel design, and is not to scale.</p>
+    </div>
+  </section>
+
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
